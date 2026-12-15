@@ -47,7 +47,7 @@
 **Interfaces:**
 - Produces: proyek di `/Users/fahrin/projects/papan` yang dipakai semua task berikutnya.
 
-- [ ] **Step 1:** Pastikan tidak ada proses `expo start` yang berjalan (`pgrep -fl "expo start"` kosong), lalu `mv /Users/fahrin/projects/app-mobile /Users/fahrin/projects/papan`.
+- [ ] **Step 1:** Pastikan tidak ada proses `expo start` yang berjalan (`pgrep -fl "expo start"` kosong), lalu `mv /Users/fahrin/projects/app-mobile /Users/fahrin/projects/papan && cd /Users/fahrin/projects/papan`. Folder kerja sesi ikut berubah. Semua perintah berikutnya memakai path absolut `/Users/fahrin/projects/papan`.
 - [ ] **Step 2:** Di `app.json` set `name: "Papan"`, `slug: "papan"`, `scheme: "papan"`, `ios.bundleIdentifier: "id.papan.app"`, `android.package: "id.papan.app"`. Di `package.json` set `name: "papan"`.
 - [ ] **Step 3:** Verifikasi dengan `npx expo-doctor`. Harapannya: `20/20 checks passed` (atau semua cek lolos). Lalu `npx tsc --noEmit`. Harapannya: tanpa error.
 - [ ] **Step 4:** Commit:
@@ -91,7 +91,7 @@ git commit -m "chore: konfigurasi EAS dengan profil development dan preview"
 - Create: `src/spike/store.ts`
 - Create: `src/spike/SpikeWidget.tsx`
 - Create: `src/spike/widget-task-handler.ts`
-- Create: `src/spike/notifications.ts`
+- Create: `src/spike/notifications.tsx`
 - Modify: `package.json` (`main` menjadi `index.ts`)
 - Modify: `app.json` (plugin `react-native-android-widget` dan `expo-notifications`)
 - Modify: `src/app/index.tsx` (layar uji)
@@ -106,7 +106,7 @@ git commit -m "chore: konfigurasi EAS dengan profil development dan preview"
     - `applyAction(action: 'SWITCH_TAB_A' | 'SWITCH_TAB_B' | 'TOGGLE' | 'NOTIF_SELESAI' | 'NOTIF_TUNDA', source: SpikeState['lastSource']): Promise<SpikeState>`
   - `SpikeWidget(props: { state: SpikeState }): JSX.Element`
   - `widgetTaskHandler(props: WidgetTaskHandlerProps): Promise<void>`
-  - `notifications.ts`:
+  - `notifications.tsx`:
     - `setupNotificationCategory(): Promise<void>`
     - `scheduleTestNotification(seconds: number): Promise<'terjadwal' | 'izin-ditolak'>`
     - konstanta `BACKGROUND_NOTIFICATION_TASK = 'papan-notif-bg'`
@@ -129,11 +129,11 @@ git commit -m "chore: konfigurasi EAS dengan profil development dan preview"
   - Baris diagnostik: `taps: N · <lastSource> <lastAt> · <lastMs> ms`, ditambah teks merah `error` kalau ada.
 - [ ] **Step 5:** Tulis `src/spike/widget-task-handler.ts`:
   - `WIDGET_ADDED`, `WIDGET_UPDATE`, dan `WIDGET_RESIZED` menjalankan `readState()` lalu merender widget.
-  - `WIDGET_CLICK` menjalankan `applyAction(props.clickAction, 'widget')` lalu merender widget.
+  - `WIDGET_CLICK` menjalankan `applyAction(props.clickAction, 'widget')` lalu merender widget. `clickAction` bertipe `string | undefined`. Nilai yang tidak dikenal diabaikan, dan widget cukup dirender ulang dari `readState()`.
   - `WIDGET_DELETED` tidak melakukan apa-apa.
-- [ ] **Step 6:** Tulis `src/spike/notifications.ts`:
+- [ ] **Step 6:** Tulis `src/spike/notifications.tsx`:
   - `setupNotificationCategory` mendaftarkan kategori `pengingat` dengan aksi `selesai` ("Selesai") dan `tunda` ("Tunda"), keduanya tanpa membuka aplikasi (`opensAppToForeground: false`).
-  - Task `BACKGROUND_NOTIFICATION_TASK` didefinisikan dengan `TaskManager.defineTask` dan didaftarkan lewat `Notifications.registerTaskAsync`. Saat menerima aksi `selesai`/`tunda`, task menjalankan `applyAction('NOTIF_SELESAI' | 'NOTIF_TUNDA', 'notifikasi')` lalu `requestWidgetUpdate({ widgetName: 'PapanSpike', renderWidget: ... })`.
+  - Task `BACKGROUND_NOTIFICATION_TASK` didefinisikan dengan `TaskManager.defineTask` dan didaftarkan lewat `Notifications.registerTaskAsync`. Saat menerima aksi `selesai`/`tunda`, task menjalankan `applyAction('NOTIF_SELESAI' | 'NOTIF_TUNDA', 'notifikasi')` lalu `requestWidgetUpdate({ widgetName: 'PapanSpike', renderWidget: () => <SpikeWidget state={next} /> })`, dengan `next` adalah nilai kembalian `applyAction`. Karena memuat JSX, file ini bernama `notifications.tsx`.
   - `scheduleTestNotification` meminta izin terlebih dahulu. Kalau izin ditolak, fungsi mengembalikan `'izin-ditolak'` tanpa melempar galat.
 
   Cek dokumentasi v58 untuk cara menangani aksi notifikasi di latar belakang. Kalau caranya berbeda dari `registerTaskAsync`, ikuti dokumentasi dan catat perbedaannya di pesan commit.
@@ -165,8 +165,11 @@ git commit -m "spike: widget dua tab, checkbox SQLite, dan notifikasi Selesai/Tu
 - Consumes: profil build dari Task 2 dan kode uji dari Task 3.
 - Produces: dokumen hasil yang menjadi dasar rencana Tahap 1, berisi keputusan library widget dan lokasi ringkasan.
 
-- [ ] **Step 1:** Jalankan `npx eas-cli@latest build --profile development --platform android` dan `npx eas-cli@latest build --profile preview --platform android`. Kirim kedua tautan instalasi ke pengguna. Harapannya: kedua build berstatus `finished`.
-- [ ] **Step 2:** Pengguna memasang APK preview lebih dulu, menambahkan widget "Papan (uji)" ke layar utama, lalu menjalankan matriks berikut. Kirim matriks ini kepada pengguna dan catat hasil tiap baris (berhasil/gagal, angka `ms` yang tampil di widget, dan kesan jeda tap sampai widget berubah):
+- [ ] **Step 1:** Jalankan `npx eas-cli@latest build --profile development --platform android` dan kirim tautan instalasinya ke pengguna. Harapannya: build berstatus `finished`. Antrean build gratis EAS bisa makan 20–60 menit per build.
+- [ ] **Step 2:** Pengguna memasang APK development, menjalankan `npx expo start --dev-client` di Mac, dan menambahkan widget "Papan (uji)". Jalankan M1. Kalau ada bug di kode JS, perbaiki lewat Metro tanpa build ulang sampai M1 lolos, lalu jalankan M2.
+- [ ] **Step 3:** Baru setelah M1 lolos, jalankan `npx eas-cli@latest build --profile preview --platform android` dan kirim tautannya. Pengguna memasang APK preview (menggantikan APK development), lalu menjalankan M3–M10.
+
+Pengguna menjalankan matriks berikut. Kirim matriks ini kepada pengguna dan catat hasil tiap baris (berhasil/gagal, angka `ms` yang tampil di widget, dan kesan jeda tap sampai widget berubah):
 
 | # | Build | Kondisi | Aksi | Lolos kalau |
 |---|---|---|---|---|
@@ -181,7 +184,7 @@ git commit -m "spike: widget dua tab, checkbox SQLite, dan notifikasi Selesai/Tu
 | M9 | preview | hanya kalau M4/M6/M8 gagal: optimasi baterai untuk Papan dimatikan | ulangi baris yang gagal | dicatat |
 | M10 | preview | izin notifikasi ditolak di Pengaturan | tekan tombol jadwalkan | aplikasi tidak crash dan menampilkan "Izin notifikasi ditolak" |
 
-- [ ] **Step 3:** Tulis `docs/superpowers/spikes/2026-12-16-tahap0-hasil.md` berisi:
+- [ ] **Step 4:** Tulis `docs/superpowers/spikes/2026-12-16-tahap0-hasil.md` berisi:
   - merek, model, dan versi Android HP, serta status optimasi baterai
   - tabel M1–M10 dengan hasilnya
   - nilai `error` kalau SQLite gagal di handler
@@ -189,11 +192,11 @@ git commit -m "spike: widget dua tab, checkbox SQLite, dan notifikasi Selesai/Tu
     1. **Library widget:** tetap `react-native-android-widget` kalau M3, M4, M5, dan M6 lolos dengan jeda tap yang terasa langsung. Kalau tidak, pindah ke Jetpack Glance.
     2. **Lokasi ringkasan:** SQLite (tabel `settings`) kalau `error` tidak pernah muncul di M3–M8. Kalau muncul, pakai penyimpanan key-value terpisah, yang dipilih di rencana Tahap 1.
   - catatan untuk notifikasi: kalau M7 atau M8 gagal, tombol notifikasi diubah supaya membuka aplikasi (`opensAppToForeground: true`) di Tahap 3.
-- [ ] **Step 4:** Commit:
+- [ ] **Step 5:** Commit:
 
 ```bash
 git add docs/superpowers/spikes/2026-12-16-tahap0-hasil.md
 git commit -m "docs: hasil uji coba Tahap 0 dan keputusan library widget"
 ```
 
-- [ ] **Step 5:** Sampaikan keputusan kepada pengguna dan lanjutkan ke penyusunan rencana Tahap 1 berdasarkan dokumen hasil.
+- [ ] **Step 6:** Sampaikan keputusan kepada pengguna dan lanjutkan ke penyusunan rencana Tahap 1 berdasarkan dokumen hasil.
