@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 
 import { localIso } from '@/core/date';
+import { orderPinnedNotes } from '@/core/notes';
 import type { Note } from '@/core/types';
 
 import { getDb } from './db';
@@ -27,8 +28,8 @@ export async function listNotes(): Promise<Note[]> {
 // Urutan inilah yang dipakai widget untuk ◀ ▶.
 export async function listPinnedNotes(): Promise<Note[]> {
   const db = await getDb();
-  const rows = await db.getAllAsync<NoteRow>('SELECT * FROM notes WHERE pinned = 1 ORDER BY sort ASC, updated_at DESC');
-  return rows.map(toNote);
+  const rows = await db.getAllAsync<NoteRow>('SELECT * FROM notes WHERE pinned = 1');
+  return orderPinnedNotes(rows.map(toNote));
 }
 
 export async function getNote(id: string): Promise<Note | null> {

@@ -8,6 +8,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { parseAction } from '@/core/actions';
 import { ALL_TABS, type TabId, type WidgetSettings, type WidgetSnapshot } from '@/core/types';
+import { serial } from '@/data/db';
 import { getWidgetSettings, saveWidgetSettings } from '@/data/settings';
 import { useTheme } from '@/hooks/use-theme';
 import { applyWidgetAction } from '@/widget/actions';
@@ -72,13 +73,20 @@ export default function WidgetScreen() {
   );
 
   async function save(patch: Partial<WidgetSettings>) {
-    if (!settings) return;
-    const merged = { ...settings, ...patch };
-    // Tab pembuka harus salah satu tab yang tampil; widget dibuka ulang di tab itu.
-    const openTab = merged.tabs.includes(merged.openTab) ? merged.openTab : merged.tabs[0];
-    const next = await saveWidgetSettings({ ...patch, openTab, activeTab: openTab });
-    setSettings(next);
-    setSnapshot(await refreshWidget());
+    try {
+      // Dibaca ulang di dalam antrean supaya tap beruntun tidak menimpa perubahan sebelumnya.
+      const next = await serial(async () => {
+        const merged = { ...(await getWidgetSettings()), ...patch };
+        // Tab pembuka harus salah satu tab yang tampil; widget dibuka ulang di tab itu.
+        const openTab = merged.tabs.includes(merged.openTab) ? merged.openTab : merged.tabs[0];
+        return saveWidgetSettings({ ...patch, openTab, activeTab: openTab });
+      });
+      setSettings(next);
+      setSnapshot(await refreshWidget());
+      setError(null);
+    } catch (e) {
+      setError(String(e));
+    }
   }
 
   function toggleTab(tab: TabId, visible: boolean) {

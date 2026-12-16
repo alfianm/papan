@@ -1,4 +1,5 @@
-import { DEFAULT_SETTINGS, isTabId, type TabId, type WidgetSettings } from '@/core/types';
+import { parseTabs } from '@/core/settings';
+import { DEFAULT_SETTINGS, isTabId, type WidgetSettings } from '@/core/types';
 
 import { getDb } from './db';
 
@@ -20,18 +21,6 @@ const KEYS = {
   snoozeMinutes: 'snooze_minutes',
   noteIndex: 'note_index',
 } as const satisfies Record<keyof WidgetSettings, string>;
-
-function parseTabs(raw: string | null): TabId[] | null {
-  if (!raw) return null;
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (!Array.isArray(value)) return null;
-    const tabs = value.filter(isTabId);
-    return tabs.filter((t, i) => tabs.indexOf(t) === i);
-  } catch {
-    return null;
-  }
-}
 
 function parseInt0(raw: string | null): number | null {
   if (raw === null) return null;
@@ -56,14 +45,14 @@ export async function getWidgetSettings(): Promise<WidgetSettings> {
   };
 }
 
+// Tanpa transaksi: di expo-sqlite 58 transaksi yang tumpang tindih saling membatalkan.
+// Pemanggil yang melakukan baca-ubah-tulis membungkusnya dengan serial().
 export async function saveWidgetSettings(patch: Partial<WidgetSettings>): Promise<WidgetSettings> {
   const db = await getDb();
-  await db.withTransactionAsync(async () => {
-    for (const [field, value] of Object.entries(patch) as [keyof WidgetSettings, unknown][]) {
-      if (value === undefined) continue;
-      const stored = field === 'tabs' ? JSON.stringify(value) : String(value);
-      await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', KEYS[field], stored);
-    }
-  });
+  for (const [field, value] of Object.entries(patch) as [keyof WidgetSettings, unknown][]) {
+    if (value === undefined) continue;
+    const stored = field === 'tabs' ? JSON.stringify(value) : String(value);
+    await db.runAsync('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)', KEYS[field], stored);
+  }
   return getWidgetSettings();
 }

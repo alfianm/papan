@@ -5,6 +5,7 @@ import { FlexWidget, TextWidget } from 'react-native-android-widget';
 import type { TabId, WidgetSnapshot } from '@/core/types';
 
 import { WIDGET_COLORS, type WidgetTheme } from './colors';
+import { ARROW_COLUMN_WIDTH, noteMaxLines, PADDING, TAB_ROW_HEIGHT } from './layout';
 
 type Palette = (typeof WIDGET_COLORS)[WidgetTheme];
 
@@ -14,10 +15,6 @@ const TAB_LABEL: Record<TabId, string> = {
   catatan: 'Catat',
   checklist: 'Cek',
 };
-
-const TAB_ROW_HEIGHT = 44;
-const FOOTER_HEIGHT = 40;
-const PADDING = 12;
 
 function Tab({ tab, active, c }: { tab: TabId; active: boolean; c: Palette }) {
   return (
@@ -56,14 +53,12 @@ function Arrow({ label, action, c }: { label: string; action: string; c: Palette
     <FlexWidget
       clickAction={action}
       style={{
-        width: 56,
-        height: FOOTER_HEIGHT - 6,
-        borderRadius: 10,
-        backgroundColor: c.surface,
+        width: ARROW_COLUMN_WIDTH,
+        height: 'match_parent',
         alignItems: 'center',
         justifyContent: 'center',
       }}>
-      <TextWidget text={label} style={{ fontSize: 18, color: c.text }} />
+      <TextWidget text={label} style={{ fontSize: 20, color: c.muted }} />
     </FlexWidget>
   );
 }
@@ -71,27 +66,26 @@ function Arrow({ label, action, c }: { label: string; action: string; c: Palette
 function CatatanTab({ snapshot, height, c }: { snapshot: WidgetSnapshot; height: number; c: Palette }) {
   const note = snapshot.catatan;
   if (!note) return <Message text="Belum ada catatan tersemat. Tap untuk menulis" uri="papan://catatan" c={c} />;
-  const textHeight = height - TAB_ROW_HEIGHT - FOOTER_HEIGHT - PADDING * 2 - 8;
-  const maxLines = Math.max(1, Math.floor(textHeight / 27));
   return (
-    <FlexWidget style={{ flex: 1, width: 'match_parent', flexDirection: 'column' }}>
+    <FlexWidget style={{ flex: 1, width: 'match_parent', flexDirection: 'row', paddingTop: 6 }}>
+      <Arrow label="◀" action="NOTE_PREV" c={c} />
       <FlexWidget
         clickAction="OPEN_URI"
         clickActionData={{ uri: `papan://catatan/${note.id}` }}
-        style={{ flex: 1, width: 'match_parent', justifyContent: 'center', paddingTop: 8 }}>
-        <TextWidget text={note.text} maxLines={maxLines} truncate="END" style={{ fontSize: 20, color: c.text }} />
+        style={{ flex: 1, height: 'match_parent', flexDirection: 'column', justifyContent: 'center' }}>
+        <TextWidget
+          text={note.text}
+          maxLines={noteMaxLines(height)}
+          truncate="END"
+          style={{ fontSize: 20, color: c.text }}
+        />
       </FlexWidget>
-      <FlexWidget
-        style={{
-          height: FOOTER_HEIGHT,
-          width: 'match_parent',
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}>
-        <Arrow label="◀" action="NOTE_PREV" c={c} />
-        <TextWidget text={`${note.index + 1}/${note.total}`} style={{ fontSize: 14, color: c.muted }} />
+      <FlexWidget style={{ width: ARROW_COLUMN_WIDTH, height: 'match_parent', flexDirection: 'column' }}>
         <Arrow label="▶" action="NOTE_NEXT" c={c} />
+        <TextWidget
+          text={`${note.index + 1}/${note.total}`}
+          style={{ fontSize: 12, color: c.muted, textAlign: 'center', width: ARROW_COLUMN_WIDTH }}
+        />
       </FlexWidget>
     </FlexWidget>
   );
