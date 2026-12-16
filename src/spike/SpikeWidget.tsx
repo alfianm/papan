@@ -1,3 +1,4 @@
+'use no memo'; // React Compiler membuat widget gagal dirender (Invalid Hook Call).
 // Kode uji coba Tahap 0 — dibuang di Tahap 1.
 import React from 'react';
 import { FlexWidget, TextWidget } from 'react-native-android-widget';
