@@ -99,7 +99,12 @@ export function applyAction(action: SpikeAction, source: SpikeState['lastSource'
       await writeRaw(next);
       return next;
     } catch (e) {
-      return { ...INITIAL, lastSource: source, lastAt: clock(new Date()), error: errorText(e) };
+      return {
+        ...INITIAL,
+        lastSource: source,
+        lastAt: clock(new Date()),
+        error: errorText(e),
+      };
     }
   });
 }
@@ -112,4 +117,35 @@ export function isSpikeAction(value: string | undefined): value is SpikeAction {
     value === 'NOTIF_SELESAI' ||
     value === 'NOTIF_TUNDA'
   );
+}
+
+// Log diagnostik (maks 15 baris terbaru) untuk melacak task notifikasi tanpa adb.
+export function appendLog(line: string): Promise<void> {
+  return serial(async () => {
+    try {
+      const db = await getDb();
+      const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM kv WHERE key = ?', 'log');
+      const lines = row ? (JSON.parse(row.value) as string[]) : [];
+      lines.unshift(`${clock(new Date())} ${line}`);
+      await db.runAsync(
+        'INSERT OR REPLACE INTO kv (key, value) VALUES (?, ?)',
+        'log',
+        JSON.stringify(lines.slice(0, 15)),
+      );
+    } catch {
+      // Log hanya alat bantu; kegagalannya tidak boleh mengganggu aksi.
+    }
+  });
+}
+
+export function readLog(): Promise<string[]> {
+  return serial(async () => {
+    try {
+      const db = await getDb();
+      const row = await db.getFirstAsync<{ value: string }>('SELECT value FROM kv WHERE key = ?', 'log');
+      return row ? (JSON.parse(row.value) as string[]) : [];
+    } catch (e) {
+      return [`log gagal dibaca: ${errorText(e)}`];
+    }
+  });
 }
