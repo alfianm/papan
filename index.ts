@@ -1,12 +1,9 @@
 import { registerWidgetTaskHandler } from 'react-native-android-widget';
 
-import { defineNotificationTask } from './src/spike/notifications';
-import { appendLog } from './src/spike/store';
-import { widgetTaskHandler } from './src/spike/widget-task-handler';
+import { widgetTaskHandler } from './src/widget/task-handler';
 
-appendLog('boot: JS dimuat');
-defineNotificationTask();
+// Import ES diangkat ke atas, jadi expo-router/entry dievaluasi sebelum baris di bawah ini.
+// Itu aman karena pendaftaran ini hanya dipakai saat Android mengirim event widget.
 registerWidgetTaskHandler(widgetTaskHandler);
 
-// Harus diimpor terakhir (panduan custom entry point Expo Router).
 import 'expo-router/entry';

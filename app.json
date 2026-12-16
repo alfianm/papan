@@ -42,9 +42,9 @@
         {
           "widgets": [
             {
-              "name": "PapanSpike",
-              "label": "Papan (uji)",
-              "description": "Widget uji coba Papan",
+              "name": "Papan",
+              "label": "Papan",
+              "description": "Pengingat, hafalan, catatan, dan checklist",
               "minWidth": "250dp",
               "minHeight": "110dp",
               "targetCellWidth": 4,

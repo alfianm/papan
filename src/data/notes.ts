@@ -27,9 +27,7 @@ export async function listNotes(): Promise<Note[]> {
 // Urutan inilah yang dipakai widget untuk ◀ ▶.
 export async function listPinnedNotes(): Promise<Note[]> {
   const db = await getDb();
-  const rows = await db.getAllAsync<NoteRow>(
-    'SELECT * FROM notes WHERE pinned = 1 ORDER BY sort ASC, updated_at DESC',
-  );
+  const rows = await db.getAllAsync<NoteRow>('SELECT * FROM notes WHERE pinned = 1 ORDER BY sort ASC, updated_at DESC');
   return rows.map(toNote);
 }
 
