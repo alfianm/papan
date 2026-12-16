@@ -60,6 +60,17 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "9545218d-d2cb-4526-b07c-4e1ff6c7832e"
+      }
+    },
+    "owner": "alfianm"
   }
 }
