@@ -13,19 +13,24 @@ export default function AppTabs() {
       indicatorColor={colors.backgroundElement}
       labelStyle={{ selected: { color: colors.text } }}>
       <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/home.png')}
-          renderingMode="template"
-        />
+        <NativeTabs.Trigger.Label>Widget</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon md="widgets" />
       </NativeTabs.Trigger>
-
-      <NativeTabs.Trigger name="explore">
-        <NativeTabs.Trigger.Label>Explore</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon
-          src={require('@/assets/images/tabIcons/explore.png')}
-          renderingMode="template"
-        />
+      <NativeTabs.Trigger name="pengingat">
+        <NativeTabs.Trigger.Label>Pengingat</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon md="alarm" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="hafalan">
+        <NativeTabs.Trigger.Label>Hafalan</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon md="menu_book" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="catatan">
+        <NativeTabs.Trigger.Label>Catatan</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon md="sticky_note_2" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="checklist">
+        <NativeTabs.Trigger.Label>Checklist</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon md="checklist" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );
